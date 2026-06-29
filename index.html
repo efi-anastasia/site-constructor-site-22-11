@@ -1,0 +1,2309 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Constructor Site 22.11</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #1b1b1d;
+      --bg-elev: #232326;
+      --bg-elev-2: #2a2a2e;
+      --line: #2e2e32;
+      --line-soft: #3a3a3f;
+      --ink: #ffffff;
+      --ink-dim: #8a8a90;
+      --ink-soft: #5a5a60;
+      --accent: #f03238;
+      --canvas-dot: rgba(255,255,255,0.04);
+      --preview-scale: 0.72;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+      font-size: 13px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      overflow: hidden;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+    }
+
+    .toolbar {
+      position: fixed;
+      inset: 0 0 auto 0;
+      z-index: 10;
+      height: 51px;
+      display: grid;
+      grid-template-columns: minmax(260px, 1fr) auto;
+      align-items: center;
+      gap: 24px;
+      padding: 0 24px;
+      border-bottom: 1px solid var(--line);
+      background: var(--bg);
+    }
+
+    .toolbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .toolbar-brand-mark {
+      width: 64px;
+      height: 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      place-items: center;
+      flex: 0 0 auto;
+      border-radius: 2px;
+      background: var(--ink);
+      color: #000;
+      font-weight: 700;
+      font-size: 10px;
+      letter-spacing: 0.16em;
+    }
+
+    .toolbar-brand-mark span {
+      display: block;
+      line-height: 1;
+    }
+
+    .toolbar-brand-mark small {
+      display: block;
+      font-size: 8px;
+      line-height: 1;
+      letter-spacing: 0.08em;
+    }
+
+    .toolbar-meta {
+      display: flex;
+      min-width: 0;
+      gap: 28px;
+      color: var(--ink-dim);
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .toolbar-meta b {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      min-height: 30px;
+      border: 1px solid var(--line-soft);
+      border-radius: 2px;
+      padding: 7px 12px;
+      background: transparent;
+      color: var(--ink-dim);
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    .btn.primary,
+    .btn.is-active {
+      border-color: var(--ink);
+      background: var(--ink);
+      color: #000;
+      font-weight: 700;
+    }
+
+    .preview-trigger {
+      position: relative;
+    }
+
+    .preview-menu {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      z-index: 30;
+      width: 156px;
+      display: none;
+      padding: 6px;
+      border: 1px solid var(--line-soft);
+      border-radius: 4px;
+      background: var(--bg-elev);
+      box-shadow: 0 18px 44px rgba(0,0,0,0.34);
+    }
+
+    .preview-menu.is-floating {
+      position: fixed;
+      inset: auto auto auto auto;
+    }
+
+    .preview-menu.is-open {
+      display: grid;
+      gap: 4px;
+    }
+
+    .preview-menu .btn {
+      width: 100%;
+      text-align: left;
+    }
+
+    .shell {
+      position: fixed;
+      inset: 51px 0 0 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 86px;
+      min-height: 0;
+    }
+
+    body.is-content-mode .canvas {
+      display: none;
+    }
+
+    body:not(.is-content-mode) .content-workspace {
+      display: none;
+    }
+
+    .canvas {
+      min-width: 0;
+      min-height: 0;
+      overflow: auto;
+      padding: 34px 32px 48px;
+      background:
+        radial-gradient(circle at 1px 1px, var(--canvas-dot) 1px, transparent 0) 0 0 / 24px 24px,
+        var(--bg);
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .canvas::-webkit-scrollbar {
+      display: none;
+    }
+
+    .canvas-inner {
+      width: max-content;
+      min-width: min(100%, 1120px);
+      margin: 0 auto;
+      position: relative;
+    }
+
+    .canvas-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 24px;
+      width: min(100vw - 160px, 1280px);
+      min-width: 860px;
+      margin: 0 auto 22px;
+      padding: 0 4px;
+    }
+
+    .canvas-title {
+      color: var(--ink);
+      font-size: 14px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .canvas-title small {
+      margin-left: 12px;
+      color: var(--ink-soft);
+      font-weight: 400;
+    }
+
+    .canvas-meta {
+      color: var(--ink-soft);
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .stage {
+      width: min(100vw - 160px, 1280px);
+      min-width: 860px;
+      margin: 0 auto;
+      border: 1px solid var(--line-soft);
+      border-radius: 6px;
+      background: var(--bg-elev);
+      box-shadow: 0 22px 70px rgba(0,0,0,0.32);
+      overflow: hidden;
+    }
+
+    .stage-top {
+      height: 36px;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 14px;
+      padding: 0 13px;
+      border-bottom: 1px solid var(--line);
+      background: #202023;
+    }
+
+    .traffic {
+      display: flex;
+      gap: 7px;
+    }
+
+    .traffic span {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--line-soft);
+    }
+
+    .traffic span:first-child {
+      background: var(--accent);
+    }
+
+    .url {
+      min-width: 0;
+      padding: 6px 10px;
+      border: 1px solid var(--line);
+      border-radius: 2px;
+      color: var(--ink-dim);
+      background: #19191b;
+      font-size: 10px;
+      letter-spacing: 0.6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stage-status {
+      color: var(--ink-soft);
+      font-size: 10px;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+    }
+
+    .preview-viewport {
+      height: calc(100vh - 174px);
+      min-height: 560px;
+      overflow: auto;
+      background: #8f949b;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .preview-viewport::-webkit-scrollbar {
+      display: none;
+    }
+
+    .preview-scale {
+      width: calc(1440px * var(--preview-scale));
+      height: calc(2200px * var(--preview-scale));
+      margin: 0 auto;
+      transform-origin: top left;
+    }
+
+    .preview-frame {
+      width: 1440px;
+      height: 2200px;
+      border: 0;
+      display: block;
+      background: #fff;
+      transform: scale(var(--preview-scale));
+      transform-origin: top left;
+    }
+
+    .right-tools {
+      display: grid;
+      align-content: start;
+      gap: 8px;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 24px 12px;
+      background: var(--bg);
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .right-tools::-webkit-scrollbar {
+      display: none;
+    }
+
+    .right-tools .btn {
+      width: 100%;
+      min-height: 34px;
+      padding-right: 0;
+      padding-left: 0;
+      text-align: center;
+    }
+
+    .ask-ai-side {
+      min-height: 46px;
+      line-height: 1.15;
+    }
+
+    .ask-ai-side:hover {
+      color: var(--ink);
+    }
+
+    .divider {
+      height: 1px;
+      margin: 6px 0;
+      background: var(--line);
+    }
+
+    .editor-panel-row {
+      width: min(100vw - 160px, 1280px);
+      min-width: 860px;
+      display: none;
+      justify-content: flex-end;
+      gap: 10px;
+      position: absolute;
+      top: 44px;
+      left: 50%;
+      z-index: 8;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    .editor-panel-row:has(.is-open) {
+      display: flex;
+    }
+
+    .text-editor-panel,
+    .image-editor-panel {
+      position: relative;
+      z-index: 4;
+      width: 286px;
+      display: none;
+      pointer-events: auto;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: rgba(35,35,38,0.96);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.28);
+      backdrop-filter: blur(18px);
+    }
+
+    .text-editor-panel.is-open,
+    .image-editor-panel.is-open {
+      display: block;
+    }
+
+    .text-editor-panel.is-collapsed,
+    .image-editor-panel.is-collapsed {
+      width: auto;
+      padding: 10px;
+    }
+
+    .text-editor-panel.is-collapsed .panel-content,
+    .image-editor-panel.is-collapsed .panel-content {
+      display: none;
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      color: var(--ink);
+      font-size: 11px;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+    }
+
+    .text-editor-panel.is-collapsed .panel-title,
+    .image-editor-panel.is-collapsed .panel-title {
+      margin-bottom: 0;
+    }
+
+    .panel-toggle {
+      width: 26px;
+      height: 26px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line-soft);
+      border-radius: 2px;
+      background: transparent;
+      color: var(--ink-dim);
+      cursor: pointer;
+    }
+
+    .panel-toggle:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    .text-editor-panel.is-collapsed .panel-toggle,
+    .image-editor-panel.is-collapsed .panel-toggle {
+      transform: rotate(180deg);
+    }
+
+
+    .panel-field {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .panel-field label {
+      color: var(--ink-dim);
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    .panel-control,
+    .panel-textarea {
+      width: 100%;
+      border: 1px solid var(--line-soft);
+      border-radius: 2px;
+      background: transparent;
+      color: var(--ink);
+      font-size: 12px;
+    }
+
+    .panel-control {
+      height: 34px;
+      padding: 0 10px;
+    }
+
+    .panel-textarea {
+      min-height: 92px;
+      resize: vertical;
+      padding: 9px 10px;
+      line-height: 1.45;
+    }
+
+    .panel-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .panel-actions {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .panel-actions .btn {
+      min-width: 0;
+      padding-right: 0;
+      padding-left: 0;
+      text-align: center;
+    }
+
+    .panel-hint {
+      color: var(--ink-soft);
+      font-size: 10px;
+      line-height: 1.45;
+      letter-spacing: 0.6px;
+    }
+
+    .upload-control {
+      min-height: 74px;
+      display: grid;
+      place-items: center;
+      border: 1px dashed var(--line-soft);
+      border-radius: 6px;
+      color: var(--ink-dim);
+      cursor: pointer;
+      text-align: center;
+      font-size: 11px;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+    }
+
+    .upload-control:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    .image-slot-meta {
+      min-height: 34px;
+      display: flex;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 2px;
+      padding: 0 10px;
+      color: var(--ink-soft);
+      font-size: 10px;
+      letter-spacing: 1.1px;
+      text-transform: uppercase;
+    }
+
+    .image-preview {
+      width: 100%;
+      min-height: 150px;
+      display: none;
+      margin: 12px 0;
+      border: 1px solid var(--line-soft);
+      border-radius: 6px;
+      overflow: hidden;
+      background: #111;
+    }
+
+    .image-preview.is-visible {
+      display: block;
+    }
+
+    .image-preview img {
+      width: 100%;
+      height: 180px;
+      display: block;
+      object-fit: cover;
+    }
+
+    .publish-image-btn {
+      width: 100%;
+      margin: 12px 0;
+    }
+
+    .publish-image-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .content-workspace {
+      min-width: 0;
+      min-height: 0;
+      overflow: auto;
+      padding: 34px 32px 48px;
+      background:
+        radial-gradient(circle at 1px 1px, var(--canvas-dot) 1px, transparent 0) 0 0 / 24px 24px,
+        var(--bg);
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .content-workspace::-webkit-scrollbar {
+      display: none;
+    }
+
+    .content-shell {
+      width: min(100vw - 160px, 1280px);
+      min-width: 860px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(320px, 0.92fr) minmax(420px, 1.08fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .content-panel,
+    .content-preview-panel {
+      border: 1px solid var(--line-soft);
+      border-radius: 6px;
+      background: rgba(35,35,38,0.92);
+      box-shadow: 0 22px 70px rgba(0,0,0,0.26);
+      overflow: hidden;
+    }
+
+    .content-notes {
+      display: grid;
+      gap: 12px;
+      padding: 16px;
+      border: 1px solid var(--line-soft);
+      border-radius: 4px;
+      background: rgba(0,0,0,0.12);
+    }
+
+    .content-published {
+      display: grid;
+      gap: 12px;
+      padding: 16px;
+      border: 1px solid var(--line-soft);
+      border-radius: 4px;
+      background: rgba(0,0,0,0.12);
+    }
+
+    .content-panel-head,
+    .content-preview-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 48px;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--line);
+      color: var(--ink);
+      font-size: 11px;
+      letter-spacing: 1.7px;
+      text-transform: uppercase;
+    }
+
+    .content-template {
+      color: var(--ink-dim);
+      font-size: 10px;
+      letter-spacing: 1.3px;
+      text-transform: uppercase;
+    }
+
+    .content-form {
+      display: grid;
+      gap: 14px;
+      padding: 18px;
+    }
+
+    .content-form .panel-field {
+      margin-bottom: 0;
+    }
+
+    .content-form .upload-control {
+      min-height: 58px;
+      border-radius: 4px;
+      font-size: 10px;
+    }
+
+    .content-image-grid {
+      display: grid;
+      grid-template-columns: 1fr 76px;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .content-chat {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+      padding: 14px;
+      border-top: 1px solid var(--line);
+      background: rgba(0,0,0,0.12);
+    }
+
+    .content-chat textarea {
+      min-height: 82px;
+      resize: vertical;
+    }
+
+    .content-notes-head,
+    .content-published-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--ink);
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    .content-notes-count,
+    .content-published-count {
+      color: var(--ink-soft);
+    }
+
+    .content-notes-list,
+    .content-published-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .content-note-empty,
+    .content-published-empty {
+      padding: 12px;
+      border: 1px dashed var(--line-soft);
+      border-radius: 4px;
+      color: var(--ink-soft);
+      font-size: 10px;
+      letter-spacing: 1.1px;
+      text-transform: uppercase;
+    }
+
+    .content-note-item,
+    .content-published-item {
+      width: 100%;
+      display: grid;
+      gap: 5px;
+      padding: 10px;
+      border: 1px solid var(--line-soft);
+      border-radius: 4px;
+      background: rgba(255,255,255,0.02);
+      color: var(--ink);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .content-note-item:hover,
+    .content-published-item:hover {
+      border-color: var(--ink);
+    }
+
+    .content-note-title,
+    .content-published-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 12px;
+    }
+
+    .content-note-meta,
+    .content-published-meta {
+      display: grid;
+      gap: 4px;
+      color: var(--ink-soft);
+      font-size: 9px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .content-published-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .content-published-actions .btn {
+      min-height: 28px;
+      padding: 5px 8px;
+      font-size: 9px;
+    }
+
+    .content-media-preview {
+      position: relative;
+      min-height: 58px;
+      max-height: 76px;
+      display: grid;
+      place-items: center;
+      border: 1px dashed var(--line-soft);
+      border-radius: 6px;
+      background: rgba(0,0,0,0.14);
+      color: var(--ink-soft);
+      font-size: 10px;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      overflow: hidden;
+    }
+
+    .content-media-preview.has-image {
+      display: block;
+      border-style: solid;
+    }
+
+    .clear-content-image {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      z-index: 2;
+      width: 20px;
+      height: 20px;
+      display: none;
+      place-items: center;
+      border: 1px solid rgba(255,255,255,0.7);
+      border-radius: 50%;
+      background: rgba(0,0,0,0.52);
+      color: #fff;
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .content-media-preview.has-image .clear-content-image {
+      display: grid;
+    }
+
+    .content-media-preview img {
+      width: 100%;
+      height: 100%;
+      min-height: 58px;
+      display: block;
+      object-fit: cover;
+    }
+
+    .content-preview-panel {
+      background: #f2f3f6;
+      color: #3f4757;
+    }
+
+    .content-preview-head {
+      background: #202023;
+      color: var(--ink);
+    }
+
+    .news-template-preview {
+      --c-dark: #3f4757;
+      --c-orange: #f0502d;
+      --c-bg-alt: #d8dce2;
+      --pad-x: 50px;
+      padding: 50px var(--pad-x);
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .news-template-preview .eyebrow {
+      font-size: 14px;
+      color: var(--c-dark);
+      opacity: 0.55;
+      letter-spacing: 0.01em;
+      font-weight: 400;
+    }
+
+    .news-template-preview .news {
+      padding: 0;
+    }
+
+    .news-template-preview .news__head {
+      margin-bottom: 26px;
+    }
+
+    .news-template-preview .news__list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .news-template-preview .news__item {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: clamp(20px,4vw,64px);
+      align-items: start;
+      padding: 28px 0;
+      border-bottom: 1px solid rgba(63,71,87,0.18);
+      color: var(--c-dark);
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .news-template-preview .news__item:first-child {
+      border-top: 1px solid rgba(63,71,87,0.18);
+    }
+
+    .news-template-preview .news__title {
+      font-size: clamp(20px,1.8vw,24px);
+      font-weight: 500;
+      line-height: 1.25;
+      letter-spacing: -0.005em;
+      max-width: 580px;
+    }
+
+    .news-template-preview .news__date {
+      margin-top: 28px;
+      font-size: 13px;
+      color: var(--c-dark);
+      opacity: 0.55;
+    }
+
+    .news-template-preview .news__thumb {
+      width: 100%;
+      height: 180px;
+      background-color: var(--c-bg-alt);
+      background-size: cover;
+      background-position: center;
+      border-radius: 6px;
+    }
+
+    .news-template-preview .news__item:hover .news__title {
+      color: var(--c-orange);
+    }
+
+    .news-template-preview .news-detail-preview {
+      margin-top: 34px;
+      padding: 36px clamp(28px,4vw,48px) 48px;
+      border: 1px solid rgba(63,71,87,0.14);
+      border-radius: 12px;
+      background: #fff;
+      box-shadow: 0 18px 44px rgba(63,71,87,0.08);
+    }
+
+    .news-template-preview .news-modal__thumb {
+      width: 100%;
+      height: clamp(220px,30vh,320px);
+      border-radius: 12px;
+      background-color: var(--c-bg-alt);
+      background-size: cover;
+      background-position: center;
+      margin-bottom: 28px;
+    }
+
+    .news-template-preview .news-modal__title {
+      font-size: clamp(24px,2.4vw,34px);
+      font-weight: 500;
+      line-height: 1.15;
+      letter-spacing: -0.015em;
+      color: var(--c-dark);
+      margin: 0 0 12px;
+    }
+
+    .news-template-preview .news-modal__date {
+      font-size: 14px;
+      color: var(--c-dark);
+      opacity: 0.55;
+      margin: 0 0 24px;
+    }
+
+    .news-template-preview .news-modal__body p {
+      font-size: 16px;
+      line-height: 1.55;
+      color: var(--c-dark);
+      margin: 0 0 14px;
+    }
+
+    .content-status {
+      min-height: 18px;
+      color: var(--ink-soft);
+      font-size: 10px;
+      letter-spacing: 1.1px;
+      text-transform: uppercase;
+    }
+
+    .editor-tools,
+    .content-tools {
+      display: grid;
+      gap: 8px;
+    }
+
+    body.is-content-mode .editor-tools {
+      display: none;
+    }
+
+    body:not(.is-content-mode) .content-tools {
+      display: none;
+    }
+
+    .ai-chat {
+      position: fixed;
+      top: 68px;
+      right: 102px;
+      z-index: 40;
+      display: grid;
+      grid-template-rows: auto minmax(150px, 1fr) auto;
+      width: min(420px, calc(100vw - 126px));
+      height: min(520px, calc(100vh - 92px));
+      border: 1px solid var(--line-soft);
+      border-radius: 10px;
+      background: #171719;
+      box-shadow: 0 18px 60px rgba(0,0,0,0.45);
+      overflow: hidden;
+    }
+
+    .ai-chat[hidden] {
+      display: none;
+    }
+
+    .ai-chat-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      color: var(--ink);
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    .ai-chat-close {
+      width: 28px;
+      height: 28px;
+      border: 0;
+      border-radius: 2px;
+      background: transparent;
+      color: var(--ink-dim);
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .ai-chat-close:hover {
+      color: var(--ink);
+      background: var(--bg-elev);
+    }
+
+    .ai-chat-log {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 18px;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .ai-chat-log::-webkit-scrollbar {
+      display: none;
+    }
+
+    .ai-chat-message {
+      max-width: 88%;
+      padding: 12px 13px;
+      border-radius: 8px;
+      background: var(--bg-elev);
+      color: #ddd;
+      font-size: 12px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+
+    .ai-chat-message.user {
+      align-self: flex-end;
+      background: #fff;
+      color: #111;
+    }
+
+    .ai-chat-compose {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+      padding: 14px;
+      border-top: 1px solid var(--line);
+    }
+
+    .ai-chat-compose textarea {
+      min-height: 74px;
+      max-height: 132px;
+      resize: vertical;
+      padding: 12px;
+      border: 1px solid var(--line-soft);
+      border-radius: 8px;
+      background: #111;
+      color: #fff;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .ai-chat-send {
+      align-self: end;
+      min-height: 42px;
+      padding: 0 16px;
+      border-radius: 8px;
+    }
+
+    .site-preview {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: none;
+      grid-template-rows: 51px minmax(0, 1fr);
+      background: var(--bg);
+    }
+
+    .site-preview.is-open {
+      display: grid;
+    }
+
+    .site-preview-bar {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 18px;
+      padding: 0 24px;
+      border-bottom: 1px solid var(--line);
+      background: var(--bg);
+    }
+
+    .site-preview-title {
+      color: var(--ink-dim);
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .site-preview-title b {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .site-preview-url {
+      min-width: 0;
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      border-radius: 2px;
+      color: var(--ink-dim);
+      background: #19191b;
+      font-size: 10px;
+      letter-spacing: 0.6px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .site-preview-body {
+      min-height: 0;
+      overflow: auto;
+      background: #8f949b;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .site-preview-body::-webkit-scrollbar {
+      display: none;
+    }
+
+    .site-preview-frame {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border: 0;
+      background: #fff;
+    }
+
+    .site-preview.is-phone .site-preview-body {
+      display: grid;
+      place-items: start center;
+      padding: 28px;
+    }
+
+    .site-preview.is-phone .phone-shell {
+      width: 390px;
+      height: 844px;
+      max-width: calc(100vw - 56px);
+      max-height: calc(100vh - 107px);
+      overflow: hidden;
+      border: 1px solid var(--line-soft);
+      border-radius: 28px;
+      background: #fff;
+      box-shadow: 0 24px 70px rgba(0,0,0,0.34);
+    }
+
+    .site-preview.is-phone .site-preview-frame {
+      width: 390px;
+      height: 844px;
+      max-width: 100%;
+      max-height: 100%;
+    }
+
+    .site-preview:not(.is-phone) .phone-shell {
+      width: 100%;
+      height: 100%;
+    }
+
+    @media (max-width: 920px) {
+      .toolbar {
+        grid-template-columns: 1fr;
+        height: auto;
+        min-height: 74px;
+        align-items: start;
+        gap: 10px;
+        padding: 12px 16px;
+      }
+
+      .toolbar-actions {
+        justify-content: start;
+        overflow-x: auto;
+      }
+
+      .shell {
+        top: 74px;
+        grid-template-columns: minmax(0, 1fr) 74px;
+      }
+
+      .canvas {
+        padding: 22px 16px 36px;
+      }
+
+      .canvas-head,
+      .stage,
+      .editor-panel-row {
+        width: 900px;
+        min-width: 900px;
+      }
+
+      .text-editor-panel {
+        display: none !important;
+      }
+
+      .image-editor-panel {
+        display: none !important;
+      }
+
+      .ai-chat {
+        right: 86px;
+        width: min(420px, calc(100vw - 108px));
+      }
+
+      .site-preview-bar {
+        grid-template-columns: auto 1fr;
+        padding: 0 16px;
+      }
+
+      .site-preview-url {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <div class="toolbar-brand">
+      <div class="toolbar-brand-mark">
+        <span>EAE</span>
+        <small>22/11</small>
+      </div>
+      <div class="toolbar-meta">
+        <span><b>Site Constructor</b></span>
+        <span>Project: 22.11</span>
+        <span>Source: local gray.html</span>
+      </div>
+    </div>
+    <div class="toolbar-actions" aria-label="Действия конструктора">
+      <button class="btn is-active" type="button" id="editorTabBtn">Редактор</button>
+      <button class="btn" type="button" id="contentTabBtn">Контент</button>
+      <button class="btn" type="button">Publish</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <main class="canvas" id="editorCanvas" aria-label="Поле конструктора">
+      <div class="canvas-inner">
+        <div class="canvas-head">
+          <div class="canvas-title">
+            Live site canvas
+          </div>
+        </div>
+
+        <div class="editor-panel-row">
+          <section class="text-editor-panel" id="textEditorPanel" aria-label="Редактор текста">
+            <div class="panel-title">
+              <span>Text editor</span>
+              <button class="panel-toggle" type="button" id="toggleTextPanelBtn" aria-label="Свернуть панель">→</button>
+            </div>
+            <div class="panel-content">
+              <div class="panel-field">
+                <label for="textValue">Text</label>
+                <textarea class="panel-textarea" id="textValue" placeholder="Select text on canvas"></textarea>
+              </div>
+              <div class="panel-row">
+                <div class="panel-field">
+                  <label for="fontSizeValue">Size</label>
+                  <input class="panel-control" id="fontSizeValue" type="number" min="8" max="160" step="1" placeholder="px">
+                </div>
+                <div class="panel-field">
+                  <label for="textColorValue">Color</label>
+                  <input class="panel-control" id="textColorValue" type="color" value="#3f4757">
+                </div>
+              </div>
+              <div class="panel-actions" aria-label="Настройки текста">
+                <button class="btn" type="button" id="boldTextBtn">B</button>
+                <button class="btn" type="button" data-align="left">L</button>
+                <button class="btn" type="button" data-align="center">C</button>
+                <button class="btn" type="button" data-align="right">R</button>
+              </div>
+              <div class="panel-hint">Режим текста включен: нажмите на подсвеченный текст и редактируйте его прямо на сайте.</div>
+            </div>
+          </section>
+
+          <section class="image-editor-panel" id="imageEditorPanel" aria-label="Редактор изображения">
+            <div class="panel-title">
+              <span>Image editor</span>
+              <button class="panel-toggle" type="button" id="toggleImagePanelBtn" aria-label="Свернуть панель">→</button>
+            </div>
+            <div class="panel-content">
+              <div class="panel-field">
+                <span class="image-slot-meta" id="imageSlotMeta">Выберите фото на сайте</span>
+              </div>
+              <label class="upload-control" for="imageUploadInput">Upload image</label>
+              <input id="imageUploadInput" type="file" accept="image/*" hidden>
+              <div class="image-preview" id="imagePreview">
+                <img id="imagePreviewImg" alt="Предпросмотр выбранной картинки">
+              </div>
+              <button class="btn primary publish-image-btn" type="button" id="publishImageBtn" disabled>Опубликовать</button>
+              <div class="panel-hint">Режим изображений включен: нажмите на подсвеченное фото или фон, выберите новую картинку и нажмите «Опубликовать».</div>
+            </div>
+          </section>
+        </div>
+
+        <section class="stage" aria-label="Предпросмотр сайта">
+          <div class="stage-top">
+            <div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div>
+            <div class="url">./gray.html</div>
+            <div class="stage-status">Ready</div>
+          </div>
+          <div class="preview-viewport">
+            <div class="preview-scale">
+              <iframe
+                id="canvasFrame"
+                class="preview-frame"
+                title="22/11 site preview"
+                src="./gray.html"></iframe>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <main class="content-workspace" id="contentWorkspace" aria-label="Контентный режим">
+      <div class="content-shell">
+        <section class="content-panel" aria-label="Создание контента">
+          <div class="content-panel-head">
+            <span>Content</span>
+            <span class="content-template">Template: News</span>
+          </div>
+          <div class="content-form">
+            <section class="content-notes" aria-label="Заметки контента">
+              <div class="content-notes-head">
+                <span>Заметки</span>
+                <span class="content-notes-count" id="contentNotesCount">0</span>
+              </div>
+              <div class="content-notes-list" id="contentNotesList"></div>
+            </section>
+            <section class="content-published" aria-label="Опубликованные новости">
+              <div class="content-published-head">
+                <span>Published</span>
+                <span class="content-published-count" id="contentPublishedCount">0</span>
+              </div>
+              <div class="content-published-list" id="contentPublishedList"></div>
+            </section>
+            <div class="panel-field">
+              <label for="contentTemplate">Шаблон</label>
+              <select class="panel-control" id="contentTemplate">
+                <option value="news">Новости</option>
+              </select>
+            </div>
+            <div class="panel-field">
+              <label for="contentTitle">Заголовок</label>
+              <input class="panel-control" id="contentTitle" type="text" value="Новая публикация 22/11 Development">
+            </div>
+            <div class="panel-row">
+              <div class="panel-field">
+                <label for="contentDate">Дата</label>
+                <input class="panel-control" id="contentDate" type="text" value="27 июня 2026">
+              </div>
+              <div class="panel-field">
+                <label for="contentLink">Ссылка</label>
+                <input class="panel-control" id="contentLink" type="url" placeholder="https://...">
+              </div>
+            </div>
+            <div class="panel-field">
+              <label for="contentBody">Текст публикации</label>
+              <textarea class="panel-textarea" id="contentBody">Короткий анонс публикации. Здесь можно собрать текст новости, добавить подробности и затем проверить, как материал будет выглядеть в шаблоне сайта.</textarea>
+            </div>
+            <div class="panel-field">
+              <label for="contentImageInput">Картинка</label>
+              <div class="content-image-grid">
+                <label class="upload-control" for="contentImageInput">Прикрепить</label>
+                <input id="contentImageInput" type="file" accept="image/*" hidden>
+                <div class="content-media-preview" id="contentMediaPreview">
+                  <button class="clear-content-image" type="button" id="clearContentImageBtn" aria-label="Удалить выбранную картинку">×</button>
+                  <span id="contentImagePlaceholder">Preview</span>
+                </div>
+              </div>
+            </div>
+            <div class="panel-row">
+              <button class="btn" type="button" id="saveContentNoteBtn">В заметки</button>
+            </div>
+            <div class="content-status" id="contentStatus">Draft</div>
+          </div>
+        </section>
+
+        <section class="content-preview-panel" aria-label="Предпросмотр новости">
+          <div class="content-preview-head">
+            <span>News preview</span>
+            <span id="contentPreviewState">Local draft</span>
+          </div>
+          <div class="news-template-preview">
+            <section class="news">
+              <div class="news__head"><span class="eyebrow">Новости</span></div>
+              <div class="news__list">
+                <a class="news__item" href="#" aria-label="Предпросмотр новости">
+                  <div>
+                    <div class="news__title" id="newsPreviewTitle"></div>
+                    <div class="news__date" id="newsPreviewDate"></div>
+                  </div>
+                  <div class="news__thumb" id="newsPreviewThumb"></div>
+                </a>
+              </div>
+            </section>
+            <article class="news-detail-preview" aria-label="Предпросмотр раскрытой новости">
+              <div class="news-modal__thumb" id="newsDetailThumb"></div>
+              <h3 class="news-modal__title" id="newsDetailTitle"></h3>
+              <div class="news-modal__date" id="newsDetailDate"></div>
+              <div class="news-modal__body" id="newsPreviewBody"></div>
+            </article>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <aside class="right-tools" aria-label="Инструменты">
+      <button class="btn ask-ai-side" type="button" id="askAiBtn">AI</button>
+      <div class="divider"></div>
+      <div class="editor-tools">
+        <button class="btn is-active" type="button" data-scale="0.72">72</button>
+        <button class="btn" type="button" data-scale="0.56">56</button>
+        <button class="btn" type="button" data-scale="0.38">38</button>
+        <div class="divider"></div>
+        <button class="btn" type="button" id="textModeBtn">Text</button>
+        <button class="btn" type="button" id="imageModeBtn">Image</button>
+        <button class="btn" type="button" id="saveSiteBtn">Save</button>
+        <div class="preview-trigger">
+          <button class="btn" type="button" id="previewBtn" aria-expanded="false">Preview</button>
+          <div class="preview-menu is-floating" id="previewMenu" aria-label="Выбор режима предпросмотра">
+            <button class="btn" type="button" data-open-preview="desktop">Desktop</button>
+            <button class="btn" type="button" data-open-preview="phone">Phone</button>
+          </div>
+        </div>
+      </div>
+      <div class="content-tools">
+        <div class="preview-trigger">
+          <button class="btn" type="button" id="sideContentPreviewBtn" aria-expanded="false">Preview</button>
+          <div class="preview-menu is-floating" id="contentPreviewMenu" aria-label="Выбор режима предпросмотра новости">
+            <button class="btn" type="button" data-open-content-preview="desktop">Desktop</button>
+            <button class="btn" type="button" data-open-content-preview="phone">Phone</button>
+          </div>
+        </div>
+        <button class="btn" type="button" id="sideContentAddBtn">Publish</button>
+        <button class="btn" type="button" id="sideContentSaveBtn">Save</button>
+      </div>
+    </aside>
+  </div>
+
+  <aside class="ai-chat" id="aiChat" hidden aria-label="Ask AI">
+    <div class="ai-chat-head">
+      <span>Ask AI</span>
+      <button class="ai-chat-close" type="button" id="closeAiBtn" aria-label="Закрыть чат">×</button>
+    </div>
+    <div class="ai-chat-log" id="aiChatLog">
+      <div class="ai-chat-message">Опишите, что нужно добавить или изменить в прототипе.</div>
+    </div>
+    <div class="ai-chat-compose">
+      <textarea id="aiChatInput" placeholder="Напишите задачу..."></textarea>
+      <button class="btn primary ai-chat-send" type="button" id="sendAiBtn">Send</button>
+    </div>
+  </aside>
+
+  <section class="site-preview" id="sitePreview" aria-label="Полный предпросмотр сайта">
+    <div class="site-preview-bar">
+      <button class="btn" type="button" id="closePreviewBtn">Back</button>
+      <div class="site-preview-url">./gray.html</div>
+      <div class="site-preview-title">Preview: <b id="previewModeLabel">Desktop</b></div>
+    </div>
+    <div class="site-preview-body">
+      <div class="phone-shell">
+        <iframe class="site-preview-frame" title="22/11 full preview" src="./gray.html"></iframe>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const editorTabBtn = document.querySelector("#editorTabBtn");
+    const contentTabBtn = document.querySelector("#contentTabBtn");
+    const editorCanvas = document.querySelector("#editorCanvas");
+    const contentWorkspace = document.querySelector("#contentWorkspace");
+    const scaleButtons = document.querySelectorAll("[data-scale]");
+    const previewBtn = document.querySelector("#previewBtn");
+    const previewMenu = document.querySelector("#previewMenu");
+    const sitePreview = document.querySelector("#sitePreview");
+    const closePreviewBtn = document.querySelector("#closePreviewBtn");
+    const previewModeLabel = document.querySelector("#previewModeLabel");
+    const sitePreviewUrl = document.querySelector(".site-preview-url");
+    const sitePreviewFrame = document.querySelector(".site-preview-frame");
+    const canvasFrame = document.querySelector("#canvasFrame");
+    const textModeBtn = document.querySelector("#textModeBtn");
+    const imageModeBtn = document.querySelector("#imageModeBtn");
+    const textEditorPanel = document.querySelector("#textEditorPanel");
+    const imageEditorPanel = document.querySelector("#imageEditorPanel");
+    const textValue = document.querySelector("#textValue");
+    const fontSizeValue = document.querySelector("#fontSizeValue");
+    const textColorValue = document.querySelector("#textColorValue");
+    const boldTextBtn = document.querySelector("#boldTextBtn");
+    const toggleTextPanelBtn = document.querySelector("#toggleTextPanelBtn");
+    const toggleImagePanelBtn = document.querySelector("#toggleImagePanelBtn");
+    const imageUploadInput = document.querySelector("#imageUploadInput");
+    const imageSlotMeta = document.querySelector("#imageSlotMeta");
+    const imagePreview = document.querySelector("#imagePreview");
+    const imagePreviewImg = document.querySelector("#imagePreviewImg");
+    const publishImageBtn = document.querySelector("#publishImageBtn");
+    const saveSiteBtn = document.querySelector("#saveSiteBtn");
+    const askAiBtn = document.querySelector("#askAiBtn");
+    const aiChat = document.querySelector("#aiChat");
+    const closeAiBtn = document.querySelector("#closeAiBtn");
+    const aiChatInput = document.querySelector("#aiChatInput");
+    const aiChatLog = document.querySelector("#aiChatLog");
+    const sendAiBtn = document.querySelector("#sendAiBtn");
+    const contentTitle = document.querySelector("#contentTitle");
+    const contentDate = document.querySelector("#contentDate");
+    const contentLink = document.querySelector("#contentLink");
+    const contentBody = document.querySelector("#contentBody");
+    const contentImageInput = document.querySelector("#contentImageInput");
+    const contentMediaPreview = document.querySelector("#contentMediaPreview");
+    const clearContentImageBtn = document.querySelector("#clearContentImageBtn");
+    const contentImagePlaceholder = document.querySelector("#contentImagePlaceholder");
+    const saveContentNoteBtn = document.querySelector("#saveContentNoteBtn");
+    const contentStatus = document.querySelector("#contentStatus");
+    const contentNotesList = document.querySelector("#contentNotesList");
+    const contentNotesCount = document.querySelector("#contentNotesCount");
+    const contentPublishedList = document.querySelector("#contentPublishedList");
+    const contentPublishedCount = document.querySelector("#contentPublishedCount");
+    const contentPreviewState = document.querySelector("#contentPreviewState");
+    const newsPreviewTitle = document.querySelector("#newsPreviewTitle");
+    const newsPreviewDate = document.querySelector("#newsPreviewDate");
+    const newsPreviewThumb = document.querySelector("#newsPreviewThumb");
+    const newsDetailTitle = document.querySelector("#newsDetailTitle");
+    const newsDetailDate = document.querySelector("#newsDetailDate");
+    const newsDetailThumb = document.querySelector("#newsDetailThumb");
+    const newsPreviewBody = document.querySelector("#newsPreviewBody");
+    const sideContentPreviewBtn = document.querySelector("#sideContentPreviewBtn");
+    const contentPreviewMenu = document.querySelector("#contentPreviewMenu");
+    const sideContentAddBtn = document.querySelector("#sideContentAddBtn");
+    const sideContentSaveBtn = document.querySelector("#sideContentSaveBtn");
+
+    let textModeEnabled = false;
+    let selectedTextElement = null;
+    let imageModeEnabled = false;
+    let selectedImageSlot = false;
+    let pendingImageSource = null;
+    let pendingImageName = "";
+    let contentImageSource = "";
+    let editingPublishedId = "";
+    const contentNotesKey = "eae_content_notes_v1";
+
+    function setWorkspaceMode(mode) {
+      const isContent = mode === "content";
+      document.body.classList.toggle("is-content-mode", isContent);
+      editorTabBtn.classList.toggle("is-active", !isContent);
+      contentTabBtn.classList.toggle("is-active", isContent);
+      editorCanvas.hidden = isContent;
+      contentWorkspace.hidden = !isContent;
+      if (isContent) {
+        if (textModeEnabled) disableTextMode();
+        if (imageModeEnabled) disableImageMode();
+        renderContentPreview();
+      }
+    }
+
+    editorTabBtn.addEventListener("click", () => setWorkspaceMode("editor"));
+    contentTabBtn.addEventListener("click", () => setWorkspaceMode("content"));
+
+    scaleButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        document.documentElement.style.setProperty("--preview-scale", button.dataset.scale);
+        scaleButtons.forEach((item) => item.classList.toggle("is-active", item === button));
+      });
+    });
+
+    previewBtn.addEventListener("click", () => {
+      positionFloatingMenu(previewBtn, previewMenu);
+      const isOpen = previewMenu.classList.toggle("is-open");
+      previewBtn.setAttribute("aria-expanded", String(isOpen));
+      contentPreviewMenu.classList.remove("is-open");
+      sideContentPreviewBtn.setAttribute("aria-expanded", "false");
+    });
+
+    function openSitePreview(mode) {
+      sitePreviewFrame.removeAttribute("srcdoc");
+      sitePreviewFrame.src = "./gray.html";
+      sitePreviewUrl.textContent = "./gray.html";
+      sitePreview.classList.toggle("is-phone", mode === "phone");
+      sitePreview.classList.add("is-open");
+      previewModeLabel.textContent = mode === "phone" ? "Phone" : "Desktop";
+      previewMenu.classList.remove("is-open");
+      previewBtn.setAttribute("aria-expanded", "false");
+    }
+
+    document.querySelectorAll("[data-open-preview]").forEach((button) => {
+      button.addEventListener("click", () => openSitePreview(button.dataset.openPreview));
+    });
+
+    closePreviewBtn.addEventListener("click", () => {
+      sitePreview.classList.remove("is-open", "is-phone");
+    });
+
+    function toggleAIChat(force) {
+      const shouldOpen = typeof force === "boolean" ? force : aiChat.hidden;
+      aiChat.hidden = !shouldOpen;
+      askAiBtn.classList.toggle("is-active", shouldOpen);
+      if (shouldOpen) aiChatInput.focus();
+    }
+
+    function sendAIMessage() {
+      const text = aiChatInput.value.trim();
+      if (!text) return;
+      const message = document.createElement("div");
+      message.className = "ai-chat-message user";
+      message.textContent = text;
+      aiChatLog.appendChild(message);
+      aiChatInput.value = "";
+      aiChatLog.scrollTop = aiChatLog.scrollHeight;
+    }
+
+    askAiBtn.addEventListener("click", () => toggleAIChat());
+    closeAiBtn.addEventListener("click", () => toggleAIChat(false));
+    sendAiBtn.addEventListener("click", sendAIMessage);
+    aiChatInput.addEventListener("keydown", (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+        event.preventDefault();
+        sendAIMessage();
+      }
+    });
+
+    function enableTextMode() {
+      if (imageModeEnabled) disableImageMode();
+      textModeEnabled = true;
+      selectedTextElement = false;
+      textModeBtn.classList.add("is-active");
+      textEditorPanel.classList.add("is-open");
+      canvasFrame.contentWindow.postMessage({ type: "EAE_TEXT_MODE", enabled: true }, "*");
+    }
+
+    function disableTextMode() {
+      canvasFrame.contentWindow.postMessage({ type: "EAE_TEXT_MODE", enabled: false }, "*");
+      selectedTextElement = false;
+      textModeEnabled = false;
+      textModeBtn.classList.remove("is-active");
+      textEditorPanel.classList.remove("is-open");
+    }
+
+    function enableImageMode() {
+      if (textModeEnabled) disableTextMode();
+      imageModeEnabled = true;
+      selectedImageSlot = false;
+      pendingImageSource = null;
+      pendingImageName = "";
+      imageModeBtn.classList.add("is-active");
+      imageEditorPanel.classList.add("is-open");
+      imageSlotMeta.textContent = "Выберите фото на сайте";
+      imagePreview.classList.remove("is-visible");
+      imagePreviewImg.removeAttribute("src");
+      publishImageBtn.disabled = true;
+      canvasFrame.contentWindow.postMessage({ type: "EAE_IMAGE_MODE", enabled: true }, "*");
+    }
+
+    function disableImageMode() {
+      canvasFrame.contentWindow.postMessage({ type: "EAE_IMAGE_MODE", enabled: false }, "*");
+      selectedImageSlot = false;
+      pendingImageSource = null;
+      pendingImageName = "";
+      imageModeEnabled = false;
+      imageModeBtn.classList.remove("is-active");
+      imageEditorPanel.classList.remove("is-open");
+      imagePreview.classList.remove("is-visible");
+      imagePreviewImg.removeAttribute("src");
+      publishImageBtn.disabled = true;
+    }
+
+    textModeBtn.addEventListener("click", () => {
+      if (textModeEnabled) {
+        disableTextMode();
+      } else {
+        enableTextMode();
+      }
+    });
+
+    imageModeBtn.addEventListener("click", () => {
+      if (imageModeEnabled) {
+        disableImageMode();
+      } else {
+        enableImageMode();
+      }
+    });
+
+    canvasFrame.addEventListener("load", () => {
+      if (textModeEnabled) {
+        canvasFrame.contentWindow.postMessage({ type: "EAE_TEXT_MODE", enabled: true }, "*");
+      }
+      if (imageModeEnabled) {
+        canvasFrame.contentWindow.postMessage({ type: "EAE_IMAGE_MODE", enabled: true }, "*");
+      }
+      refreshPublishedNews();
+    });
+
+    textValue.addEventListener("input", () => {
+      if (selectedTextElement) {
+        canvasFrame.contentWindow.postMessage({ type: "EAE_TEXT_SET_TEXT", text: textValue.value }, "*");
+      }
+    });
+
+    fontSizeValue.addEventListener("input", () => {
+      if (selectedTextElement && fontSizeValue.value) {
+        canvasFrame.contentWindow.postMessage({ type: "EAE_TEXT_STYLE", fontSize: fontSizeValue.value }, "*");
+      }
+    });
+
+    textColorValue.addEventListener("input", () => {
+      if (selectedTextElement) {
+        canvasFrame.contentWindow.postMessage({ type: "EAE_TEXT_STYLE", color: textColorValue.value }, "*");
+      }
+    });
+
+    boldTextBtn.addEventListener("click", () => {
+      if (!selectedTextElement) return;
+      const isActive = boldTextBtn.classList.toggle("is-active");
+      canvasFrame.contentWindow.postMessage({ type: "EAE_TEXT_STYLE", fontWeight: isActive ? "700" : "400" }, "*");
+    });
+
+    document.querySelectorAll("[data-align]").forEach((button) => {
+      button.addEventListener("click", () => {
+        if (!selectedTextElement) return;
+        canvasFrame.contentWindow.postMessage({ type: "EAE_TEXT_STYLE", textAlign: button.dataset.align }, "*");
+      });
+    });
+
+    toggleTextPanelBtn.addEventListener("click", () => {
+      const collapsed = textEditorPanel.classList.toggle("is-collapsed");
+      toggleTextPanelBtn.setAttribute("aria-label", collapsed ? "Развернуть панель" : "Свернуть панель");
+    });
+
+    toggleImagePanelBtn.addEventListener("click", () => {
+      const collapsed = imageEditorPanel.classList.toggle("is-collapsed");
+      toggleImagePanelBtn.setAttribute("aria-label", collapsed ? "Развернуть панель" : "Свернуть панель");
+    });
+
+    imageUploadInput.addEventListener("change", () => {
+      const file = imageUploadInput.files && imageUploadInput.files[0];
+      if (!file || !selectedImageSlot) return;
+      const reader = new FileReader();
+      reader.addEventListener("load", () => {
+        pendingImageSource = reader.result;
+        pendingImageName = file.name;
+        imagePreviewImg.src = pendingImageSource;
+        imagePreview.classList.add("is-visible");
+        imageSlotMeta.textContent = file.name;
+        publishImageBtn.disabled = false;
+        imageUploadInput.value = "";
+      });
+      reader.readAsDataURL(file);
+    });
+
+    publishImageBtn.addEventListener("click", () => {
+      if (!selectedImageSlot || !pendingImageSource) return;
+      canvasFrame.contentWindow.postMessage({
+        type: "EAE_IMAGE_SET_SOURCE",
+        src: pendingImageSource,
+        fileName: pendingImageName
+      }, "*");
+    });
+
+    saveSiteBtn.addEventListener("click", () => {
+      canvasFrame.contentWindow.postMessage({ type: "EAE_EXPORT_HTML" }, "*");
+    });
+
+    function textToParagraphs(value) {
+      return (value || "")
+        .split(/\n{2,}|\n/)
+        .map((line) => line.trim())
+        .filter(Boolean);
+    }
+
+    function escapeHTML(value) {
+      return String(value || "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function renderContentPreview() {
+      const title = contentTitle.value.trim() || "Без названия";
+      const date = contentDate.value.trim() || "Дата не указана";
+      const paragraphs = textToParagraphs(contentBody.value);
+      newsPreviewTitle.textContent = title;
+      newsPreviewDate.textContent = date;
+      newsDetailTitle.textContent = title;
+      newsDetailDate.textContent = date;
+      newsPreviewBody.innerHTML = "";
+      (paragraphs.length ? paragraphs : ["Текст публикации пока не заполнен."]).forEach((paragraph) => {
+        const p = document.createElement("p");
+        p.textContent = paragraph;
+        newsPreviewBody.appendChild(p);
+      });
+      newsPreviewThumb.style.backgroundImage = contentImageSource ? `url("${contentImageSource}")` : "";
+      newsDetailThumb.style.backgroundImage = contentImageSource ? `url("${contentImageSource}")` : "";
+      contentPreviewState.textContent = "Local draft";
+      contentStatus.textContent = "Preview updated";
+    }
+
+    function resetContentImage() {
+      contentImageSource = "";
+      contentMediaPreview.classList.remove("has-image");
+      contentMediaPreview.querySelectorAll("img").forEach((img) => img.remove());
+      contentImagePlaceholder.hidden = false;
+      contentImageInput.value = "";
+      renderContentPreview();
+    }
+
+    function setContentImage(source, altText = "Заметка") {
+      contentImageSource = source || "";
+      contentMediaPreview.querySelectorAll("img").forEach((img) => img.remove());
+      if (!contentImageSource) {
+        contentMediaPreview.classList.remove("has-image");
+        contentImagePlaceholder.hidden = false;
+        contentImageInput.value = "";
+        return;
+      }
+      contentMediaPreview.classList.add("has-image");
+      contentImagePlaceholder.hidden = true;
+      const img = document.createElement("img");
+      img.src = contentImageSource;
+      img.alt = altText;
+      contentMediaPreview.appendChild(img);
+      contentImageInput.value = "";
+    }
+
+    function getContentPayload() {
+      return {
+        title: contentTitle.value.trim() || "Без названия",
+        date: contentDate.value.trim() || "Дата не указана",
+        body: textToParagraphs(contentBody.value),
+        image: contentImageSource,
+        link: contentLink.value.trim()
+      };
+    }
+
+    function readContentNotes() {
+      try {
+        const notes = JSON.parse(localStorage.getItem(contentNotesKey) || "[]");
+        return Array.isArray(notes) ? notes : [];
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function writeContentNotes(notes) {
+      localStorage.setItem(contentNotesKey, JSON.stringify(notes));
+    }
+
+    function formatNoteTime(value) {
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return "";
+      return date.toLocaleString("ru-RU", {
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    function renderContentNotes() {
+      const notes = readContentNotes();
+      contentNotesCount.textContent = String(notes.length);
+      contentNotesList.innerHTML = "";
+      if (!notes.length) {
+        const empty = document.createElement("div");
+        empty.className = "content-note-empty";
+        empty.textContent = "Сохраненных заметок пока нет";
+        contentNotesList.appendChild(empty);
+        return;
+      }
+      notes.forEach((note) => {
+        const button = document.createElement("button");
+        button.className = "content-note-item";
+        button.type = "button";
+        button.dataset.noteId = note.id;
+
+        const title = document.createElement("div");
+        title.className = "content-note-title";
+        title.textContent = note.title || "Без названия";
+
+        const meta = document.createElement("div");
+        meta.className = "content-note-meta";
+        const date = document.createElement("span");
+        date.textContent = note.date || "Без даты";
+        const savedAt = document.createElement("span");
+        savedAt.textContent = formatNoteTime(note.savedAt);
+        meta.append(date, savedAt);
+
+        button.append(title, meta);
+        contentNotesList.appendChild(button);
+      });
+    }
+
+    function saveContentNote() {
+      const payload = getContentPayload();
+      const notes = readContentNotes();
+      const note = {
+        id: String(Date.now()),
+        title: payload.title,
+        date: payload.date,
+        body: payload.body,
+        image: payload.image,
+        link: payload.link,
+        savedAt: new Date().toISOString()
+      };
+      notes.unshift(note);
+      writeContentNotes(notes);
+      renderContentNotes();
+      contentStatus.textContent = "Saved to notes";
+    }
+
+    function loadContentNote(noteId) {
+      const note = readContentNotes().find((item) => item.id === noteId);
+      if (!note) return;
+      contentTitle.value = note.title || "";
+      contentDate.value = note.date || "";
+      contentLink.value = note.link || "";
+      contentBody.value = Array.isArray(note.body) ? note.body.join("\n\n") : "";
+      setContentImage(note.image || "", note.title || "Заметка");
+      editingPublishedId = "";
+      sideContentAddBtn.textContent = "Publish";
+      renderContentPreview();
+      contentStatus.textContent = "Note loaded";
+    }
+
+    function renderPublishedNews(items = []) {
+      contentPublishedCount.textContent = String(items.length);
+      contentPublishedList.innerHTML = "";
+      if (!items.length) {
+        const empty = document.createElement("div");
+        empty.className = "content-published-empty";
+        empty.textContent = "Опубликованных новостей нет";
+        contentPublishedList.appendChild(empty);
+        return;
+      }
+      items.forEach((item) => {
+        const wrapper = document.createElement("article");
+        wrapper.className = "content-published-item";
+        wrapper.dataset.publishedId = item.id;
+
+        const title = document.createElement("div");
+        title.className = "content-published-title";
+        title.textContent = item.title || "Без названия";
+
+        const meta = document.createElement("div");
+        meta.className = "content-published-meta";
+        meta.textContent = item.date || "Без даты";
+
+        const actions = document.createElement("div");
+        actions.className = "content-published-actions";
+        const edit = document.createElement("button");
+        edit.className = "btn";
+        edit.type = "button";
+        edit.dataset.publishedAction = "edit";
+        edit.dataset.publishedId = item.id;
+        edit.textContent = "Edit";
+        const del = document.createElement("button");
+        del.className = "btn";
+        del.type = "button";
+        del.dataset.publishedAction = "delete";
+        del.dataset.publishedId = item.id;
+        del.textContent = "Delete";
+        actions.append(edit, del);
+
+        wrapper.append(title, meta, actions);
+        contentPublishedList.appendChild(wrapper);
+      });
+    }
+
+    function refreshPublishedNews() {
+      if (!canvasFrame.contentWindow) return;
+      canvasFrame.contentWindow.postMessage({ type: "EAE_GET_NEWS_LIST" }, "*");
+    }
+
+    function loadPublishedNews(news) {
+      if (!news) return;
+      editingPublishedId = news.id || "";
+      contentTitle.value = news.title || "";
+      contentDate.value = news.date || "";
+      contentLink.value = news.link || "";
+      contentBody.value = Array.isArray(news.body) ? news.body.join("\n\n") : "";
+      setContentImage(news.image || "", news.title || "Published");
+      renderContentPreview();
+      sideContentAddBtn.textContent = editingPublishedId ? "Update" : "Publish";
+      contentStatus.textContent = "Published item loaded";
+    }
+
+    function buildNewsPreviewHTML() {
+      const payload = getContentPayload();
+      const paragraphs = payload.body.length ? payload.body : ["Текст публикации пока не заполнен."];
+      const title = escapeHTML(payload.title);
+      const date = escapeHTML(payload.date);
+      const image = payload.image ? `<img class="hero-image" src="${payload.image}" alt="">` : `<div class="hero-placeholder">Preview</div>`;
+      const link = payload.link ? `<a class="news-link" href="${escapeHTML(payload.link)}" target="_blank" rel="noopener">Открыть ссылку</a>` : "";
+      const body = paragraphs.map((paragraph) => `<p>${escapeHTML(paragraph)}</p>`).join("");
+
+      return `<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${title}</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f2f3f6;
+      color: #3f4757;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    main {
+      min-height: 100vh;
+      padding: clamp(34px, 7vw, 92px) clamp(22px, 7vw, 110px);
+    }
+    .eyebrow {
+      display: block;
+      margin-bottom: clamp(28px, 5vw, 62px);
+      padding-bottom: 26px;
+      border-bottom: 1px solid rgba(63,71,87,0.18);
+      color: rgba(63,71,87,0.58);
+      font-size: 16px;
+    }
+    article {
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(320px, 1.2fr);
+      gap: clamp(34px, 6vw, 88px);
+      align-items: start;
+    }
+    h1 {
+      margin: 0 0 24px;
+      max-width: 680px;
+      font-size: clamp(38px, 6vw, 82px);
+      line-height: 0.98;
+      font-weight: 500;
+      letter-spacing: 0;
+    }
+    .date {
+      margin-bottom: 34px;
+      color: rgba(63,71,87,0.58);
+      font-size: 15px;
+    }
+    .hero-image,
+    .hero-placeholder {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: 8px;
+      background: #d8dce2;
+      object-fit: cover;
+    }
+    .hero-placeholder {
+      display: grid;
+      place-items: center;
+      color: rgba(63,71,87,0.45);
+      font-size: 14px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+    .body {
+      margin-top: 32px;
+      max-width: 760px;
+      font-size: clamp(17px, 1.6vw, 21px);
+      line-height: 1.55;
+    }
+    .body p { margin: 0 0 16px; }
+    .news-link {
+      display: inline-flex;
+      margin-top: 18px;
+      padding: 12px 18px;
+      border: 1px solid rgba(63,71,87,0.28);
+      color: #3f4757;
+      text-decoration: none;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    @media (max-width: 760px) {
+      main { padding: 30px 22px 48px; }
+      article { display: block; }
+      h1 { font-size: 42px; }
+      .hero-image,
+      .hero-placeholder { margin-top: 28px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <span class="eyebrow">Новости</span>
+    <article>
+      <section>
+        <h1>${title}</h1>
+        <div class="date">${date}</div>
+        <div class="body">${body}${link}</div>
+      </section>
+      <section>${image}</section>
+    </article>
+  </main>
+</body>
+</html>`;
+    }
+
+    function positionFloatingMenu(button, menu) {
+      const rect = button.getBoundingClientRect();
+      const menuWidth = 156;
+      menu.style.top = `${Math.max(12, rect.top)}px`;
+      menu.style.left = `${Math.max(12, rect.left - menuWidth - 12)}px`;
+    }
+
+    function openContentPreview(mode) {
+      renderContentPreview();
+      sitePreviewFrame.removeAttribute("src");
+      sitePreviewFrame.srcdoc = buildNewsPreviewHTML();
+      sitePreviewUrl.textContent = "content/news-draft.html";
+      sitePreview.classList.toggle("is-phone", mode === "phone");
+      sitePreview.classList.add("is-open");
+      previewModeLabel.textContent = mode === "phone" ? "Phone" : "Desktop";
+      contentPreviewMenu.classList.remove("is-open");
+      sideContentPreviewBtn.setAttribute("aria-expanded", "false");
+      contentStatus.textContent = "Fullscreen preview opened";
+    }
+
+    function addContentToSite() {
+      const payload = getContentPayload();
+      if (!payload.body.length) {
+        payload.body = ["Текст публикации пока не заполнен."];
+      }
+      if (editingPublishedId) {
+        canvasFrame.contentWindow.postMessage({ type: "EAE_UPDATE_NEWS", id: editingPublishedId, news: payload }, "*");
+        contentPreviewState.textContent = "Updated on site";
+        contentStatus.textContent = "News update sent to gray.html";
+        return;
+      }
+      canvasFrame.contentWindow.postMessage({ type: "EAE_ADD_NEWS", news: payload }, "*");
+      contentPreviewState.textContent = "Added to site";
+      contentStatus.textContent = "News sent to gray.html";
+    }
+
+    [contentTitle, contentDate, contentLink, contentBody].forEach((field) => {
+      field.addEventListener("input", renderContentPreview);
+    });
+
+    contentImageInput.addEventListener("change", () => {
+      const file = contentImageInput.files && contentImageInput.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.addEventListener("load", () => {
+        setContentImage(reader.result, file.name);
+        contentImageInput.value = "";
+        renderContentPreview();
+      });
+      reader.readAsDataURL(file);
+    });
+
+    clearContentImageBtn.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      resetContentImage();
+    });
+
+    saveContentNoteBtn.addEventListener("click", saveContentNote);
+    contentNotesList.addEventListener("click", (event) => {
+      const item = event.target.closest("[data-note-id]");
+      if (!item) return;
+      loadContentNote(item.dataset.noteId);
+    });
+
+    contentPublishedList.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-published-action]");
+      if (!button) return;
+      const id = button.dataset.publishedId;
+      if (!id) return;
+      if (button.dataset.publishedAction === "edit") {
+        canvasFrame.contentWindow.postMessage({ type: "EAE_GET_NEWS_ITEM", id }, "*");
+      }
+      if (button.dataset.publishedAction === "delete") {
+        canvasFrame.contentWindow.postMessage({ type: "EAE_DELETE_NEWS", id }, "*");
+        if (editingPublishedId === id) {
+          editingPublishedId = "";
+          sideContentAddBtn.textContent = "Publish";
+        }
+      }
+    });
+
+    sideContentPreviewBtn.addEventListener("click", () => {
+      renderContentPreview();
+      positionFloatingMenu(sideContentPreviewBtn, contentPreviewMenu);
+      const isOpen = contentPreviewMenu.classList.toggle("is-open");
+      sideContentPreviewBtn.setAttribute("aria-expanded", String(isOpen));
+    });
+
+    document.querySelectorAll("[data-open-content-preview]").forEach((button) => {
+      button.addEventListener("click", () => openContentPreview(button.dataset.openContentPreview));
+    });
+    sideContentAddBtn.addEventListener("click", addContentToSite);
+    sideContentSaveBtn.addEventListener("click", () => {
+      canvasFrame.contentWindow.postMessage({ type: "EAE_EXPORT_HTML" }, "*");
+    });
+
+    function downloadHTML(fileName, html) {
+      const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    window.addEventListener("message", (event) => {
+      const data = event.data || {};
+      if (data.type === "EAE_HTML_EXPORT") {
+        downloadHTML(data.fileName || "gray-saved.html", data.html || "");
+        return;
+      }
+      if (data.type === "EAE_NEWS_LIST") {
+        renderPublishedNews(data.news || []);
+        return;
+      }
+      if (data.type === "EAE_NEWS_ITEM") {
+        loadPublishedNews(data.news);
+        return;
+      }
+      if (data.type === "EAE_NEWS_ADDED") {
+        contentStatus.textContent = "News added: " + (data.title || "done");
+        editingPublishedId = "";
+        sideContentAddBtn.textContent = "Publish";
+        refreshPublishedNews();
+        return;
+      }
+      if (data.type === "EAE_NEWS_UPDATED") {
+        contentStatus.textContent = "News updated: " + (data.title || "done");
+        refreshPublishedNews();
+        return;
+      }
+      if (data.type === "EAE_NEWS_DELETED") {
+        contentStatus.textContent = "News deleted";
+        refreshPublishedNews();
+        return;
+      }
+      if (data.type === "EAE_IMAGE_SELECTED") {
+        selectedImageSlot = true;
+        imageSlotMeta.textContent = data.kind === "background" ? "Background image" : "Image slot";
+        publishImageBtn.disabled = !pendingImageSource;
+        return;
+      }
+      if (data.type !== "EAE_TEXT_SELECTED") return;
+      selectedTextElement = true;
+      textValue.value = data.text || "";
+      fontSizeValue.value = data.fontSize || "";
+      textColorValue.value = data.color || "#3f4757";
+      boldTextBtn.classList.toggle("is-active", Number(data.fontWeight) >= 600 || data.fontWeight === "bold");
+    });
+
+    renderContentNotes();
+    renderPublishedNews();
+    setTimeout(refreshPublishedNews, 250);
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        previewMenu.classList.remove("is-open");
+        previewBtn.setAttribute("aria-expanded", "false");
+        contentPreviewMenu.classList.remove("is-open");
+        sideContentPreviewBtn.setAttribute("aria-expanded", "false");
+        sitePreview.classList.remove("is-open", "is-phone");
+        toggleAIChat(false);
+      }
+    });
+  </script>
+</body>
+</html>
